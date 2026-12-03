@@ -25,6 +25,17 @@ helm install hyperfleet-desire-store ./charts \
   --set config.wristband.jwksUrl=<url>
 ```
 
+The service also requires its PostgreSQL settings, which the chart does not
+render yet. Before the release can serve: run `migrate` with the schema
+owner's login against the target database, supply the runtime connection
+through `extraEnv` (`HYPERFLEET_DB_HOST`, `HYPERFLEET_DB_PORT`,
+`HYPERFLEET_DB_NAME`, `HYPERFLEET_DB_USERNAME`, `HYPERFLEET_DB_SSL_MODE`,
+`HYPERFLEET_DB_ROOT_CERT_FILE`) and `HYPERFLEET_DB_PASSWORD` through `extraEnvFrom`
+from a Secret, and mount the CA bundle into the container with
+`extraVolumes` and `extraVolumeMounts`. Every setting and
+the `migrate` command are documented in
+[docs/config.md](https://github.com/openshift-hyperfleet/hyperfleet-desire-store/blob/main/docs/config.md).
+
 ## Maintainers
 
 | Name | Email | Url |
@@ -82,7 +93,7 @@ helm install hyperfleet-desire-store ./charts \
 | lifecycle | object | `{"preStop":{"exec":{"command":["sleep","5"]}}}` | Container lifecycle hooks. The `preStop` sleep lets endpoint removal propagate before the service starts to shut down. The render accepts `preStop.sleep.seconds`, `exec` `["sleep", "N"]`, or a shell running `sleep N`. Set `lifecycle.preStop.exec` to `null` when using `preStop.sleep.seconds`. |
 | config | object | See values.yaml | Service settings, rendered to a ConfigMap of environment variables (see docs/config.md). The listen addresses are not settings here: they come from `ports.api`, `observability.healthPort` and `observability.metricsPort`. Settings marked "required" have no default and the render fails while they are empty. |
 | config.partitionClaim | string | `""` | Wristband claim that carries the caller's partition (required) |
-| config.dbMaxConcurrency | string | `""` | Connection pool size of the Postgres store, at least 1 (required) |
+| config.dbMaxConcurrency | string | `""` | Maximum PostgreSQL connections per service replica (required, at least 2). Size it to fit your database's connection budget across all replicas. |
 | config.sweeperIdentity | string | `""` | `hf_identity` of the centralized sweeper, `system:serviceaccount:<namespace>:<name>` (required) |
 | config.wristband.issuer | string | `""` | `iss` claim every Wristband must carry (required) |
 | config.wristband.audience | string | `""` | `aud` claim every Wristband must carry (required) |
